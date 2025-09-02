@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pinterest Masonry + Scroll Reveal</title>
+  <style>
+    :root {
+      --gap: 16px;
+      --maxw: 1200px;
+      --radius: 14px;
+      --shadow: 0 6px 16px rgba(0,0,0,0.08);
+      --duration: 800ms;
+      --easing: cubic-bezier(0.25, 1, 0.5, 1); /* smoother spring-like */
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: #fafafa;
+      color: #111;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-y: scroll;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: #ffffffcc;
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid #eee;
+      z-index: 10;
+    }
+    header .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+
+    /* Masonry layout */
+    .masonry {
+      column-count: 4;
+      column-gap: var(--gap);
+      max-width: var(--maxw);
+      margin: 24px auto;
+      padding: 0 var(--gap);
+    }
+
+    /* Cards */
+    .masonry-item {
+      break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+      margin: 0 0 var(--gap);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+      box-shadow: var(--shadow);
+
+      /* initial state */
+      opacity: 0;
+      transform: translateY(40px) scale(0.98);
+      transition:
+        opacity var(--duration) var(--easing),
+        transform var(--duration) var(--easing);
+      will-change: opacity, transform;
+    }
+    .masonry-item.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .masonry-item img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .masonry { column-count: 3; }
+    }
+    @media (max-width: 760px) {
+      .masonry { column-count: 2; }
+    }
+    @media (max-width: 520px) {
+      .masonry { column-count: 1; }
+    }
+
+    /* Reduce motion */
+    @media (prefers-reduced-motion: reduce) {
+      .masonry-item {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Motion UI: Fade + Slide Reveal</h1>
+      <small>HTML + CSS + JS (no libs)</small>
+    </div>
+  </header>
+
+  <div id="grid" class="masonry" aria-live="polite"></div>
+
+  <script>
+    // ------- 1) Populate images
+    const grid = document.getElementById('grid');
+    const heights = [300, 340, 360, 380, 400, 430, 450, 480, 500, 520, 540, 560, 600, 630, 680, 720];
+    const total = 60;
+
+    for (let i = 1; i <= total; i++) {
+      const h = heights[i % heights.length];
+      const src = `https://picsum.photos/400/${h}?random=${i}`;
+      const item = document.createElement('div');
+      item.className = 'masonry-item';
+      const img = document.createElement('img');
+      img.alt = 'Random placeholder';
+      img.loading = 'lazy';
+      img.src = src;
+      img.onerror = () => item.remove();
+      item.appendChild(img);
+      grid.appendChild(item);
+    }
+
+    // ------- 2) Scroll reveal
+    window.addEventListener('load', () => {
+      const items = Array.from(document.querySelectorAll('.masonry-item'));
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const idx = items.indexOf(entry.target);
+            entry.target.style.transitionDelay = `${(idx % 10) * 60}ms`; // smoother stagger
+            entry.target.classList.add('visible');
+          } else {
+            entry.target.classList.remove('visible');
+          }
+        });
+      }, {
+        root: null,
+        threshold: 0.15,
+        rootMargin: '0px 0px -8% 0px'
+      });
+      items.forEach(el => io.observe(el));
+    });
+
+    // ------- 3) Fallback for back/refresh
+    window.addEventListener('pageshow', () => {
+      document.querySelectorAll('.masonry-item').forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          el.classList.add('visible');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
